@@ -1,0 +1,122 @@
+name: PR Gate
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+env:
+  CRATESTACK_REQUIRE_VERSION: "0.20.4"
+  CARGO_BUILD_JOBS: "2"
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install CrateStack 0.20.4 and Fespalier v0.26.0
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL -o /tmp/cratestack.tar.gz \
+            "https://github.com/cratestack/cratestack/releases/download/v0.20.4/cratestack-cli-x86_64-unknown-linux-gnu-v0.20.4.tar.gz"
+          printf '%s  %s\n' "880589cacd966be3b80040ff1950e9cd0ea876735d147b42fb955bfa86b72cbf" "/tmp/cratestack.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/cratestack.tar.gz -C "$HOME/.local/bin" cratestack
+          curl -fsSL -o /tmp/fsp.tar.gz \
+            "https://github.com/fespalier/fespalier/releases/download/v0.26.0/fsp-x86_64-unknown-linux-gnu.tar.gz"
+          printf '%s  %s\n' "3eb148210531af6d75fee91df89a4d29ae2804fbb900d2f8195ef89ed0d16eb" "/tmp/fsp.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/fsp.tar.gz -C "$HOME/.local/bin" fsp
+          chmod +x "$HOME/.local/bin/cratestack" "$HOME/.local/bin/fsp"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Set up Flutter 3.44.4
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.44.4"
+          channel: stable
+          cache: true
+
+      - name: Set up Rust 1.98.0
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.98.0
+          components: rustfmt, clippy
+
+      - name: Install cargo-deny
+        uses: taiki-e/install-action@cargo-deny
+
+      - name: Schema, contract lock, schema diff, and Dart client drift checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          cratestack check --schema schema/app.cstack
+          cratestack contract check --schema schema/app.cstack --lock s.contracts.lock
+          if [ -n "${{ github.base_ref }}" ] && git show "origin/${{ github.base_ref }}:schema/app.cstack" >/tmp/base.cstack 2>/dev/null; then
+            cratestack diff /tmp/base.cstack schema/app.cstack
+          else
+            cratestack diff schema/app.cstack schema/app.cstack
+          fi
+          cratestack generate-dart \
+            --schema schema/app.cstack \
+            --out apps/mobile/lib/generated \
+            --library-name app_client \
+            --preset fespalier \
+            --fespalier-ref v0.26.0 \
+            --check
+
+      - name: Generate CrateStack Dart part files
+        working-directory: apps/mobile/lib/generated
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'dependency_overrides:\n  meta: ^1.18.3\n' > pubspec_overrides.yaml
+          flutter pub get
+          dart run build_runner build --delete-conflicting-outputs
+          rm -f pubspec_overrides.yaml
+
+      - name: Mobile Fespalier and Flutter checks
+        working-directory: apps/mobile
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter pub get
+          fsp check
+          flutter test
+
+      - name: Rust server fmt, clippy, tests, pure-Rust TLS, and cargo-deny
+        working-directory: apps/server
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo fmt --check
+          cargo clippy --all-targets -- -D warnings
+          cargo test --locked
+          if cargo tree -i aws-lc-rs -e features >/dev/null 2>&1; then
+            echo "aws-lc-rs must not appear in dependency graph" >&2
+            exit 1
+          fi
+          cargo deny check
+
+      - name: Compose configuration and OCI build verification
+        shell: bash
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: ci-test-password
+          POSTGRES_DB: app
+          DATABASE_URL: postgres://app:ci-test-password@postgres:5432/app
+          OIDC_ISSUER_URL: https://auth.example.test
+          OIDC_CLIENT_ID: blueprint-app
+          JWT_AUDIENCE: blueprint-app
+          APP_DOMAIN: app.localhost
+        run: |
+          set -euo pipefail
+          docker compose -f deploy/compose/compose.yaml config -q
+          docker build -f apps/server/Dockerfile -t app-server:pr-gate .

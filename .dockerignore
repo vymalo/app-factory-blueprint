@@ -1,0 +1,9 @@
+.git
+apps/server/target
+apps/mobile
+.agents
+docs
+deploy
+.github
+*.md
+!apps/server/*.md

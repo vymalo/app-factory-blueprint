@@ -1,0 +1,70 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+auth Principal {
+  sub   String
+  roles String[]
+  email String?
+}
+
+enum ItemStatus {
+  active
+  archived
+}
+
+model AppItem {
+  id        Uuid       @id
+  ownerSub  String
+  title     String
+  notes     String?
+  status    ItemStatus @default(active)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @default(now())
+
+  @@allow("read", auth() != null && (ownerSub == auth().sub || auth().isSystem()))
+  @@allow("create", auth() != null || auth().isSystem())
+  @@allow("update", auth() != null && (ownerSub == auth().sub || auth().isSystem()))
+  @@allow("delete", auth() != null && (ownerSub == auth().sub || auth().isSystem()))
+  @@internal("create")
+  @@internal("update")
+  @@internal("delete")
+}
+
+type ListItemsInput {
+  status ItemStatus?
+}
+
+type CreateItemInput {
+  title String
+  notes String?
+}
+
+type UpdateItemInput {
+  id     Uuid
+  title  String?
+  notes  String?
+  status ItemStatus?
+}
+
+type DeleteItemInput {
+  id Uuid
+}
+
+type DeleteItemResult {
+  deleted Boolean
+  id      Uuid
+}
+
+procedure listItems(args: ListItemsInput): AppItem[]
+  @allow(auth() != null)
+
+mutation procedure createItem(args: CreateItemInput): AppItem
+  @allow(auth() != null)
+
+mutation procedure updateItem(args: UpdateItemInput): AppItem
+  @allow(auth() != null)
+
+mutation procedure deleteItem(args: DeleteItemInput): DeleteItemResult
+  @allow(auth() != null)

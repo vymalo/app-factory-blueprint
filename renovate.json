@@ -1,0 +1,35 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended"
+  ],
+  "packageRules": [
+    {
+      "description": "Pin CrateStack crates together with schema CLI version",
+      "matchManagers": ["cargo"],
+      "matchPackageNames": ["cratestack-pg", "cratestack-service"],
+      "groupName": "cratestack"
+    },
+    {
+      "description": "Pin Authkestra crates on pure-Rust ring TLS",
+      "matchManagers": ["cargo"],
+      "matchPackageNames": ["authkestra"],
+      "groupName": "authkestra"
+    },
+    {
+      "description": "Group Dart/Flutter dependencies under apps/mobile",
+      "matchManagers": ["pub"],
+      "groupName": "flutter-mobile"
+    },
+    {
+      "description": "Group OCI and Compose base images",
+      "matchManagers": ["dockerfile", "docker-compose"],
+      "groupName": "containers"
+    },
+    {
+      "description": "Group GitHub Actions",
+      "matchManagers": ["github-actions"],
+      "groupName": "github-actions"
+    }
+  ]
+}

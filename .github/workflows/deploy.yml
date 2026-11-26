@@ -1,0 +1,166 @@
+name: Deploy
+
+on:
+  push:
+    branches:
+      - main
+
+env:
+  CRATESTACK_REQUIRE_VERSION: "0.20.4"
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  server-oci-and-compose:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}/server
+          tags: |
+            type=sha
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build and push server OCI image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/server/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+      - name: Roll out Compose stack on target host
+        if: ${{ vars.DEPLOY_HOST != '' }}
+        shell: bash
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER || 'deploy' }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/srv/app-factory-blueprint' }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          APP_SERVER_IMAGE: ghcr.io/${{ github.repository }}/server:${{ github.sha }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=accept-new "${DEPLOY_USER}@${DEPLOY_HOST}" \
+            "cd '${DEPLOY_PATH}' && APP_SERVER_IMAGE='${APP_SERVER_IMAGE}' docker compose -f deploy/compose/compose.yaml pull && APP_SERVER_IMAGE='${APP_SERVER_IMAGE}' docker compose -f deploy/compose/compose.yaml up -d --wait"
+
+  android-play-internal:
+    runs-on: ubuntu-latest
+    if: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON_BASE64 != '' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Android Flutter toolchain
+        uses: vymalo/flutter-tools/actions/android-setup@v0
+        with:
+          project-dir: apps/mobile
+          flutter-version: "3.44.4"
+          setup-ruby: "false"
+          run-codegen: "false"
+
+      - name: Generate CrateStack Dart part files
+        working-directory: apps/mobile/lib/generated
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'dependency_overrides:\n  meta: ^1.18.3\n' > pubspec_overrides.yaml
+          flutter pub get
+          dart run build_runner build --delete-conflicting-outputs
+          rm -f pubspec_overrides.yaml
+
+      - name: Fetch Flutter dependencies
+        working-directory: apps/mobile
+        shell: bash
+        run: flutter pub get
+
+      - name: Build signed Android App Bundle
+        id: android_build
+        uses: vymalo/flutter-tools/actions/android-build@v0
+        with:
+          project-dir: apps/mobile
+          artifacts: aab
+          build-number: ${{ github.run_number }}
+          keystore-base64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          keystore-password: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          key-alias: ${{ vars.ANDROID_KEY_ALIAS }}
+          key-password: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+      - name: Submit AAB to Google Play internal track
+        uses: vymalo/flutter-tools/actions/play-submit@v0
+        with:
+          aab: ${{ steps.android_build.outputs.aab-path }}
+          package-name: ${{ vars.ANDROID_PACKAGE_NAME }}
+          service-account-json-base64: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON_BASE64 }}
+          track: internal
+          setup-ruby: "true"
+
+  ios-testflight:
+    runs-on: macos-15
+    if: ${{ secrets.ASC_API_KEY_BASE64 != '' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up iOS Flutter toolchain and Bundler
+        uses: vymalo/flutter-tools/actions/ios-setup@v0
+        with:
+          project-dir: apps/mobile
+          flutter-version: "3.44.4"
+          run-codegen: "false"
+          pod-install: "false"
+
+      - name: Generate CrateStack Dart part files
+        working-directory: apps/mobile/lib/generated
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'dependency_overrides:\n  meta: ^1.18.3\n' > pubspec_overrides.yaml
+          flutter pub get
+          dart run build_runner build --delete-conflicting-outputs
+          rm -f pubspec_overrides.yaml
+
+      - name: Fetch Flutter dependencies and install Pods
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd apps/mobile && flutter pub get)
+          (cd apps/mobile/ios && bundle exec pod install)
+
+      - name: Build signed iOS IPA
+        id: ios_build
+        uses: vymalo/flutter-tools/actions/ios-build@v0
+        with:
+          project-dir: apps/mobile
+          app-id: ${{ vars.IOS_BUNDLE_ID }}
+          team-id: ${{ vars.APPLE_TEAM_ID }}
+          profile-name: ${{ vars.IOS_APPSTORE_PROFILE_NAME }}
+          certificate-base64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
+          certificate-password: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          provision-profile-base64: ${{ secrets.IOS_PROVISION_PROFILE_BASE64 }}
+
+      - name: Submit IPA to TestFlight
+        uses: vymalo/flutter-tools/actions/testflight-submit@v0
+        with:
+          project-dir: apps/mobile
+          ipa: ${{ steps.ios_build.outputs.ipa-path }}
+          asc-key-id: ${{ secrets.ASC_KEY_ID }}
+          asc-issuer-id: ${{ secrets.ASC_ISSUER_ID }}
+          asc-api-key-base64: ${{ secrets.ASC_API_KEY_BASE64 }}

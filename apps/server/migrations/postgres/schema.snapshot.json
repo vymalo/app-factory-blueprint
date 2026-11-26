@@ -1,0 +1,113 @@
+{
+  "format_version": 2,
+  "projections": {
+    "tables": {
+      "app_items": {
+        "name": "app_items",
+        "rename_from": null,
+        "columns": [
+          {
+            "name": "id",
+            "ty": {
+              "Scalar": "Uuid"
+            },
+            "arity": "Required",
+            "default": null,
+            "primary_key": true
+          },
+          {
+            "name": "owner_sub",
+            "ty": {
+              "Scalar": "String"
+            },
+            "arity": "Required",
+            "default": null,
+            "primary_key": false
+          },
+          {
+            "name": "title",
+            "ty": {
+              "Scalar": "String"
+            },
+            "arity": "Required",
+            "default": null,
+            "primary_key": false
+          },
+          {
+            "name": "notes",
+            "ty": {
+              "Scalar": "String"
+            },
+            "arity": "Optional",
+            "default": null,
+            "primary_key": false
+          },
+          {
+            "name": "status",
+            "ty": {
+              "Enum": "ItemStatus"
+            },
+            "arity": "Required",
+            "default": {
+              "Literal": "'active'"
+            },
+            "primary_key": false
+          },
+          {
+            "name": "created_at",
+            "ty": {
+              "Scalar": "DateTime"
+            },
+            "arity": "Required",
+            "default": {
+              "Generated": "Now"
+            },
+            "primary_key": false
+          },
+          {
+            "name": "updated_at",
+            "ty": {
+              "Scalar": "DateTime"
+            },
+            "arity": "Required",
+            "default": {
+              "Generated": "Now"
+            },
+            "primary_key": false
+          }
+        ],
+        "column_renames": [],
+        "indexes": [],
+        "checks": [
+          {
+            "table": "app_items",
+            "column": "status",
+            "name": "app_items_status_enum_check",
+            "kind": {
+              "Enum": {
+                "variants": [
+                  "active",
+                  "archived"
+                ],
+                "list": false
+              }
+            }
+          }
+        ],
+        "foreign_keys": [],
+        "model": "AppItem",
+        "field_columns": {
+          "createdAt": "created_at",
+          "id": "id",
+          "notes": "notes",
+          "ownerSub": "owner_sub",
+          "status": "status",
+          "title": "title",
+          "updatedAt": "updated_at"
+        }
+      }
+    },
+    "views": {},
+    "declared_extensions": []
+  }
+}

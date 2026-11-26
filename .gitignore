@@ -1,0 +1,27 @@
+# Rust
+/apps/server/target/
+**/target/
+
+# Dart / Flutter
+.dart_tool/
+**/.dart_tool/
+build/
+**/build/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/.packages
+*.iml
+
+# Generated build_runner outputs inside CrateStack Dart package (re-generated before test/build)
+apps/mobile/lib/generated/**/*.g.dart
+apps/mobile/lib/generated/**/*.mapper.dart
+apps/mobile/lib/generated/**/*.builder.dart
+apps/mobile/lib/generated/pubspec.lock
+apps/mobile/lib/generated/pubspec_overrides.yaml
+
+# Environment & signing secrets
+.env
+deploy/compose/.env
+*.jks
+*.keystore
+apps/mobile/android/key.properties

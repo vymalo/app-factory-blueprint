@@ -1,0 +1,841 @@
+{
+  "format": 1,
+  "domain": "cratestack/op-contract/v1",
+  "contracts": {
+    "2f0491cd4343cb18bd8b7f879d60e6514b045784964dd8bbd6afd15d87f2b6fe": {
+      "closure": {
+        "enums": [
+          {
+            "name": "ItemStatus",
+            "variants": [
+              "active",
+              "archived"
+            ]
+          }
+        ],
+        "models": [
+          {
+            "attributes": [],
+            "fields": [
+              {
+                "attributes": [
+                  "@default(now())"
+                ],
+                "name": "createdAt",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "DateTime"
+                }
+              },
+              {
+                "attributes": [
+                  "@id"
+                ],
+                "name": "id",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "Uuid"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "notes",
+                "ty": {
+                  "arity": "optional",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "ownerSub",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [
+                  "@default(active)"
+                ],
+                "name": "status",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "ItemStatus"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "title",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [
+                  "@default(now())"
+                ],
+                "name": "updatedAt",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "DateTime"
+                }
+              }
+            ],
+            "name": "AppItem"
+          }
+        ],
+        "types": [
+          {
+            "fields": [
+              {
+                "attributes": [],
+                "name": "id",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "Uuid"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "notes",
+                "ty": {
+                  "arity": "optional",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "status",
+                "ty": {
+                  "arity": "optional",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "ItemStatus"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "title",
+                "ty": {
+                  "arity": "optional",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              }
+            ],
+            "name": "UpdateItemInput"
+          }
+        ],
+        "views": []
+      },
+      "events": null,
+      "key": "POST /$procs/updateItem",
+      "kind": "unary",
+      "model": null,
+      "procedure": {
+        "args": [
+          {
+            "name": "args",
+            "ty": {
+              "arity": "required",
+              "generic_args": [],
+              "ident_args": [],
+              "int_args": [],
+              "name": "UpdateItemInput"
+            }
+          }
+        ],
+        "attributes": [],
+        "kind": "mutation",
+        "name": "updateItem",
+        "return_type": {
+          "arity": "required",
+          "generic_args": [],
+          "ident_args": [],
+          "int_args": [],
+          "name": "AppItem"
+        }
+      },
+      "transport": "rest",
+      "verb": "mutation"
+    },
+    "5ee45057949b593bba4117c6c5425fe311893281b11a79313c09f15e2fa38a39": {
+      "closure": {
+        "enums": [
+          {
+            "name": "ItemStatus",
+            "variants": [
+              "active",
+              "archived"
+            ]
+          }
+        ],
+        "models": [
+          {
+            "attributes": [],
+            "fields": [
+              {
+                "attributes": [
+                  "@default(now())"
+                ],
+                "name": "createdAt",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "DateTime"
+                }
+              },
+              {
+                "attributes": [
+                  "@id"
+                ],
+                "name": "id",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "Uuid"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "notes",
+                "ty": {
+                  "arity": "optional",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "ownerSub",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [
+                  "@default(active)"
+                ],
+                "name": "status",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "ItemStatus"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "title",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [
+                  "@default(now())"
+                ],
+                "name": "updatedAt",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "DateTime"
+                }
+              }
+            ],
+            "name": "AppItem"
+          }
+        ],
+        "types": [
+          {
+            "fields": [
+              {
+                "attributes": [],
+                "name": "status",
+                "ty": {
+                  "arity": "optional",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "ItemStatus"
+                }
+              }
+            ],
+            "name": "ListItemsInput"
+          }
+        ],
+        "views": []
+      },
+      "events": null,
+      "key": "POST /$procs/listItems",
+      "kind": "sequence",
+      "model": null,
+      "procedure": {
+        "args": [
+          {
+            "name": "args",
+            "ty": {
+              "arity": "required",
+              "generic_args": [],
+              "ident_args": [],
+              "int_args": [],
+              "name": "ListItemsInput"
+            }
+          }
+        ],
+        "attributes": [],
+        "kind": "query",
+        "name": "listItems",
+        "return_type": {
+          "arity": "list",
+          "generic_args": [],
+          "ident_args": [],
+          "int_args": [],
+          "name": "AppItem"
+        }
+      },
+      "transport": "rest",
+      "verb": "query"
+    },
+    "6447174f8c1243eaca1ccc6a4ce65798f25a868d3d860c60205c1ce53eb344d1": {
+      "closure": {
+        "enums": [],
+        "models": [],
+        "types": [
+          {
+            "fields": [
+              {
+                "attributes": [],
+                "name": "id",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "Uuid"
+                }
+              }
+            ],
+            "name": "DeleteItemInput"
+          },
+          {
+            "fields": [
+              {
+                "attributes": [],
+                "name": "deleted",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "Boolean"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "id",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "Uuid"
+                }
+              }
+            ],
+            "name": "DeleteItemResult"
+          }
+        ],
+        "views": []
+      },
+      "events": null,
+      "key": "POST /$procs/deleteItem",
+      "kind": "unary",
+      "model": null,
+      "procedure": {
+        "args": [
+          {
+            "name": "args",
+            "ty": {
+              "arity": "required",
+              "generic_args": [],
+              "ident_args": [],
+              "int_args": [],
+              "name": "DeleteItemInput"
+            }
+          }
+        ],
+        "attributes": [],
+        "kind": "mutation",
+        "name": "deleteItem",
+        "return_type": {
+          "arity": "required",
+          "generic_args": [],
+          "ident_args": [],
+          "int_args": [],
+          "name": "DeleteItemResult"
+        }
+      },
+      "transport": "rest",
+      "verb": "mutation"
+    },
+    "84074ebd5a9c9efc12c5671e179b48b5697b9f483926a1f5b87f14ba4f218ab8": {
+      "closure": {
+        "enums": [
+          {
+            "name": "ItemStatus",
+            "variants": [
+              "active",
+              "archived"
+            ]
+          }
+        ],
+        "models": [
+          {
+            "attributes": [],
+            "fields": [
+              {
+                "attributes": [
+                  "@default(now())"
+                ],
+                "name": "createdAt",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "DateTime"
+                }
+              },
+              {
+                "attributes": [
+                  "@id"
+                ],
+                "name": "id",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "Uuid"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "notes",
+                "ty": {
+                  "arity": "optional",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "ownerSub",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [
+                  "@default(active)"
+                ],
+                "name": "status",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "ItemStatus"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "title",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [
+                  "@default(now())"
+                ],
+                "name": "updatedAt",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "DateTime"
+                }
+              }
+            ],
+            "name": "AppItem"
+          }
+        ],
+        "types": [
+          {
+            "fields": [
+              {
+                "attributes": [],
+                "name": "notes",
+                "ty": {
+                  "arity": "optional",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "title",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              }
+            ],
+            "name": "CreateItemInput"
+          }
+        ],
+        "views": []
+      },
+      "events": null,
+      "key": "POST /$procs/createItem",
+      "kind": "unary",
+      "model": null,
+      "procedure": {
+        "args": [
+          {
+            "name": "args",
+            "ty": {
+              "arity": "required",
+              "generic_args": [],
+              "ident_args": [],
+              "int_args": [],
+              "name": "CreateItemInput"
+            }
+          }
+        ],
+        "attributes": [],
+        "kind": "mutation",
+        "name": "createItem",
+        "return_type": {
+          "arity": "required",
+          "generic_args": [],
+          "ident_args": [],
+          "int_args": [],
+          "name": "AppItem"
+        }
+      },
+      "transport": "rest",
+      "verb": "mutation"
+    },
+    "8536d6c8690503328e854e8ba8bf88b3968a8696ff71c0f3fde0dd2a3c81d6a4": {
+      "closure": {
+        "enums": [
+          {
+            "name": "ItemStatus",
+            "variants": [
+              "active",
+              "archived"
+            ]
+          }
+        ],
+        "models": [
+          {
+            "attributes": [],
+            "fields": [
+              {
+                "attributes": [
+                  "@default(now())"
+                ],
+                "name": "createdAt",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "DateTime"
+                }
+              },
+              {
+                "attributes": [
+                  "@id"
+                ],
+                "name": "id",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "Uuid"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "notes",
+                "ty": {
+                  "arity": "optional",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "ownerSub",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [
+                  "@default(active)"
+                ],
+                "name": "status",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "ItemStatus"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "title",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [
+                  "@default(now())"
+                ],
+                "name": "updatedAt",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "DateTime"
+                }
+              }
+            ],
+            "name": "AppItem"
+          }
+        ],
+        "types": [],
+        "views": []
+      },
+      "events": null,
+      "key": "GET /app_items/{id}",
+      "kind": "unary",
+      "model": "AppItem",
+      "procedure": null,
+      "transport": "rest",
+      "verb": "get"
+    },
+    "d4d93a38419928d9f335cec286f9b7d5f1ce1830be54aaea76124097bcf2b5e1": {
+      "closure": {
+        "enums": [
+          {
+            "name": "ItemStatus",
+            "variants": [
+              "active",
+              "archived"
+            ]
+          }
+        ],
+        "models": [
+          {
+            "attributes": [],
+            "fields": [
+              {
+                "attributes": [
+                  "@default(now())"
+                ],
+                "name": "createdAt",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "DateTime"
+                }
+              },
+              {
+                "attributes": [
+                  "@id"
+                ],
+                "name": "id",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "Uuid"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "notes",
+                "ty": {
+                  "arity": "optional",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "ownerSub",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [
+                  "@default(active)"
+                ],
+                "name": "status",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "ItemStatus"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "title",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [
+                  "@default(now())"
+                ],
+                "name": "updatedAt",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "DateTime"
+                }
+              }
+            ],
+            "name": "AppItem"
+          }
+        ],
+        "types": [],
+        "views": []
+      },
+      "events": null,
+      "key": "GET /app_items",
+      "kind": "unary",
+      "model": "AppItem",
+      "procedure": null,
+      "transport": "rest",
+      "verb": "list"
+    }
+  },
+  "generations": [
+    {
+      "client_contract": "0f3e628c2db047575e51470f2b89ac11b3c09359f9a0c532bd4f32eec1bb7cf3",
+      "locked_at": "2026-11-26",
+      "ops": {
+        "GET /app_items": "d4d93a38419928d9f335cec286f9b7d5f1ce1830be54aaea76124097bcf2b5e1",
+        "GET /app_items/{id}": "8536d6c8690503328e854e8ba8bf88b3968a8696ff71c0f3fde0dd2a3c81d6a4",
+        "POST /$procs/createItem": "84074ebd5a9c9efc12c5671e179b48b5697b9f483926a1f5b87f14ba4f218ab8",
+        "POST /$procs/deleteItem": "6447174f8c1243eaca1ccc6a4ce65798f25a868d3d860c60205c1ce53eb344d1",
+        "POST /$procs/listItems": "5ee45057949b593bba4117c6c5425fe311893281b11a79313c09f15e2fa38a39",
+        "POST /$procs/updateItem": "2f0491cd4343cb18bd8b7f879d60e6514b045784964dd8bbd6afd15d87f2b6fe"
+      }
+    }
+  ]
+}
