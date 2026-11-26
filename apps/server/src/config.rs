@@ -6,6 +6,7 @@ pub struct AppConfig {
     pub database_url: String,
     pub oidc_issuer: Option<String>,
     pub oidc_jwks_url: Option<String>,
+    pub oidc_client_id: Option<String>,
     pub oidc_audiences: Vec<String>,
     pub oidc_require_kid: bool,
 }
@@ -48,6 +49,10 @@ impl AppConfig {
             .map(|s| s.trim().to_owned())
             .filter(|s| !s.is_empty());
 
+        let oidc_client_id = lookup("OIDC_CLIENT_ID")
+            .map(|s| s.trim().to_owned())
+            .filter(|s| !s.is_empty());
+
         let oidc_audiences = lookup("OIDC_AUDIENCE")
             .or_else(|| lookup("JWT_AUDIENCE"))
             .map(|raw| {
@@ -68,6 +73,7 @@ impl AppConfig {
             database_url,
             oidc_issuer,
             oidc_jwks_url,
+            oidc_client_id,
             oidc_audiences,
             oidc_require_kid,
         })
@@ -96,8 +102,20 @@ mod tests {
             cfg.oidc_issuer.as_deref(),
             Some("https://auth.example.test")
         );
+        assert_eq!(cfg.oidc_client_id, None);
         assert_eq!(cfg.oidc_audiences, vec!["blueprint-app", "mobile-app"]);
         assert!(!cfg.oidc_require_kid);
+
+        let env_with_client = HashMap::from([
+            ("DATABASE_URL", "postgres://app:secret@127.0.0.1:5432/app"),
+            ("OIDC_CLIENT_ID", "blueprint-app"),
+        ]);
+        let cfg_with_client =
+            AppConfig::from_lookup(|k| env_with_client.get(k).map(|v| (*v).to_owned())).unwrap();
+        assert_eq!(
+            cfg_with_client.oidc_client_id.as_deref(),
+            Some("blueprint-app")
+        );
     }
 
     #[test]

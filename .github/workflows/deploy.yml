@@ -63,7 +63,8 @@ jobs:
 
   android-play-internal:
     runs-on: ubuntu-latest
-    if: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON_BASE64 != '' }}
+    # Gate with repository vars.* (GitHub Actions forbids secrets.* in jobs.<id>.if).
+    if: ${{ vars.ENABLE_ANDROID_DEPLOY == 'true' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -114,7 +115,8 @@ jobs:
 
   ios-testflight:
     runs-on: macos-15
-    if: ${{ secrets.ASC_API_KEY_BASE64 != '' }}
+    # Gate with repository vars.* (GitHub Actions forbids secrets.* in jobs.<id>.if).
+    if: ${{ vars.ENABLE_IOS_DEPLOY == 'true' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

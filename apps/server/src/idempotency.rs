@@ -5,6 +5,8 @@ use cratestack::{CratestackContext, CratestackError, Value, cratestack_error_fro
 use serde::{Serialize, de::DeserializeOwned};
 use sha2::{Digest, Sha256};
 
+pub const STALE_IN_PROGRESS_LEASE_SECS: i64 = 300;
+
 pub async fn execute_idempotent<A, T, F, Fut>(
     pool: &PgPool,
     ctx: &CratestackContext,
@@ -83,17 +85,39 @@ where
         }
 
         let status: String = existing.get("status");
-        if status != "completed" {
+        if status == "completed" {
+            let response_json: serde_json::Value = existing.get("response_json");
+            let output: T = serde_json::from_value(response_json).map_err(|e| {
+                CratestackError::Internal(format!("corrupt cached idempotency response: {e}"))
+            })?;
+            return Ok(output);
+        }
+
+        let reclaimed = cratestack::sqlx::query_scalar::<_, String>(
+            "UPDATE post_auth_idempotency \
+             SET updated_at = now() \
+             WHERE subject = $1 \
+               AND op = $2 \
+               AND idempotency_key = $3 \
+               AND status = 'in_progress' \
+               AND request_sha256 = $4 \
+               AND updated_at < now() - make_interval(secs => $5) \
+             RETURNING subject",
+        )
+        .bind(subject)
+        .bind(op)
+        .bind(key)
+        .bind(&request_sha256)
+        .bind(STALE_IN_PROGRESS_LEASE_SECS as f64)
+        .fetch_optional(pool)
+        .await
+        .map_err(cratestack_error_from_sqlx)?;
+
+        if reclaimed.is_none() {
             return Err(CratestackError::Conflict(format!(
                 "idempotency_in_flight: request with key '{key}' for '{op}' is still in progress"
             )));
         }
-
-        let response_json: serde_json::Value = existing.get("response_json");
-        let output: T = serde_json::from_value(response_json).map_err(|e| {
-            CratestackError::Internal(format!("corrupt cached idempotency response: {e}"))
-        })?;
-        return Ok(output);
     }
 
     match run().await {

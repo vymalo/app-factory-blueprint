@@ -20,4 +20,12 @@ cp deploy/compose/.env.example deploy/compose/.env
 docker compose -f deploy/compose/compose.yaml up -d --wait
 ```
 
+## CI/CD Variables (`Deploy` workflow)
+
+Configure optional repository variables in GitHub Actions to enable deployment targets on `main`:
+
+- `DEPLOY_HOST` (plus `DEPLOY_USER`, `DEPLOY_PATH`, and secret `DEPLOY_SSH_KEY`) — triggers remote Docker Compose rollout
+- `ENABLE_ANDROID_DEPLOY=true` — runs `android-play-internal` (`ubuntu-latest`)
+- `ENABLE_IOS_DEPLOY=true` — runs `ios-testflight` (`macos-15`)
+
 See `AGENTS.md` for full local verification and codegen commands.

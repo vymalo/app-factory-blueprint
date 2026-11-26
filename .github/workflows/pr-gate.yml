@@ -15,6 +15,20 @@ env:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: ci-test-password
+          POSTGRES_DB: app
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U app -d app"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -94,6 +108,9 @@ jobs:
       - name: Rust server fmt, clippy, tests, pure-Rust TLS, and cargo-deny
         working-directory: apps/server
         shell: bash
+        env:
+          APP_SERVER_REQUIRE_DB: "1"
+          DATABASE_URL: postgres://app:ci-test-password@127.0.0.1:5432/app
         run: |
           set -euo pipefail
           cargo fmt --check

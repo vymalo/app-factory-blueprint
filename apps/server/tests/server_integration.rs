@@ -15,6 +15,7 @@ use wiremock::matchers::{method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 use app_server::auth::{AppAuthProvider, AuthSettings};
+use app_server::idempotency::{STALE_IN_PROGRESS_LEASE_SECS, execute_idempotent};
 use app_server::install_rustls_ring_provider;
 use app_server::migrations::load_postgres_migrations;
 use app_server::router::build_app_router;
@@ -595,4 +596,162 @@ async fn postgres_end_to_end_crud_health_readyz_and_post_auth_idempotency() {
     .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(deleted["deleted"], true);
+}
+
+#[tokio::test]
+async fn postgres_idempotency_stale_in_progress_lock_recovery() {
+    let _guard = DB_LOCK.lock().await;
+    let Some(pool) = connect_test_pg().await else {
+        return;
+    };
+    install_rustls_ring_provider();
+
+    let keys = TestKeypair::generate();
+    let auth = AppAuthProvider::from_settings(AuthSettings {
+        issuer: Some("https://auth.example.test".to_owned()),
+        jwks_url: None,
+        static_jwks: Some(keys.static_jwks()),
+        audiences: vec!["blueprint-app".to_owned()],
+        require_kid: true,
+        leeway_secs: 30,
+    })
+    .expect("static jwks auth");
+    let app = build_app_router(pool.clone(), auth);
+
+    let alice_tok = keys.sign(
+        "https://auth.example.test",
+        "blueprint-app",
+        "alice",
+        vec!["member"],
+        300,
+    );
+
+    #[derive(Serialize)]
+    struct CreateItemPayload {
+        title: String,
+        notes: Option<String>,
+    }
+
+    let payload = CreateItemPayload {
+        title: "Recovered Item".to_owned(),
+        notes: Some("from stale lock".to_owned()),
+    };
+    let idem_key = "stale-lock-key-1";
+
+    // Simulate an in-flight request held open in another task, then aborted mid-flight (SIGKILL/OOM).
+    let ctx = cratestack::CratestackContext::builder("alice".to_owned())
+        .claim("idempotency_key", Value::String(idem_key.to_owned()))
+        .build();
+    let entered = std::sync::Arc::new(tokio::sync::Notify::new());
+    let release = std::sync::Arc::new(tokio::sync::Notify::new());
+    let entered_task = entered.clone();
+    let release_task = release.clone();
+    let pool_task = pool.clone();
+
+    let handle = tokio::spawn(async move {
+        let _ = execute_idempotent(&pool_task, &ctx, "createItem", &payload, || async move {
+            entered_task.notify_one();
+            release_task.notified().await;
+            Ok::<serde_json::Value, cratestack::CratestackError>(serde_json::json!({}))
+        })
+        .await;
+    });
+
+    entered.notified().await;
+
+    // 1. Active 'in_progress' lock within lease -> 409 Conflict
+    let (status, body) = send_json(
+        &app,
+        "POST",
+        "/$procs/createItem",
+        Some(&alice_tok),
+        Some(idem_key),
+        Some(serde_json::json!({
+            "args": { "title": "Recovered Item", "notes": "from stale lock" }
+        })),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::CONFLICT,
+        "active in-progress lock must return 409: {body}"
+    );
+
+    // Abort the in-flight task without running Err cleanup, leaving a genuine 'in_progress' row.
+    handle.abort();
+    let _ = handle.await;
+
+    // 2. Freshly orphaned 'in_progress' row (still within lease) -> 409 Conflict
+    let (status, _) = send_json(
+        &app,
+        "POST",
+        "/$procs/createItem",
+        Some(&alice_tok),
+        Some(idem_key),
+        Some(serde_json::json!({
+            "args": { "title": "Recovered Item", "notes": "from stale lock" }
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT);
+
+    // 3. Backdate updated_at past STALE_IN_PROGRESS_LEASE_SECS to simulate expired lease.
+    cratestack::sqlx::query(
+        "UPDATE post_auth_idempotency \
+         SET updated_at = now() - make_interval(secs => $1) \
+         WHERE subject = 'alice' AND op = 'createItem' AND idempotency_key = $2",
+    )
+    .bind((STALE_IN_PROGRESS_LEASE_SECS + 10) as f64)
+    .bind(idem_key)
+    .execute(&pool)
+    .await
+    .expect("backdate updated_at");
+
+    // 4. Stale lock with DIFFERENT request payload -> still 422 Validation conflict (never reclaimed!)
+    let (status, _) = send_json(
+        &app,
+        "POST",
+        "/$procs/createItem",
+        Some(&alice_tok),
+        Some(idem_key),
+        Some(serde_json::json!({
+            "args": { "title": "Tampered Payload", "notes": "from stale lock" }
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+
+    // 5. Stale lock with MATCHING payload -> atomically reclaimed and completes cleanly (200 OK)
+    let (status, reclaimed) = send_json(
+        &app,
+        "POST",
+        "/$procs/createItem",
+        Some(&alice_tok),
+        Some(idem_key),
+        Some(serde_json::json!({
+            "args": { "title": "Recovered Item", "notes": "from stale lock" }
+        })),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "stale lock with matching hash must be reclaimed: {reclaimed}"
+    );
+    assert_eq!(reclaimed["title"], "Recovered Item");
+
+    // 6. Replay after recovery returns the exact cached item ID
+    let (status, replayed) = send_json(
+        &app,
+        "POST",
+        "/$procs/createItem",
+        Some(&alice_tok),
+        Some(idem_key),
+        Some(serde_json::json!({
+            "args": { "title": "Recovered Item", "notes": "from stale lock" }
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(replayed["id"], reclaimed["id"]);
 }
